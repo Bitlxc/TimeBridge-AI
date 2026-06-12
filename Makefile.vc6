@@ -1,0 +1,74 @@
+# Makefile.vc6 - Visual C++ 6.0 (NMAKE) build for the Win9x AI Agent.
+#
+# Usage (from a VC6 "Command Prompt"):
+#     nmake -f Makefile.vc6
+#
+# VC6 is the native Win9x-era toolchain; its CRT links clean against
+# Win95/98/ME with no NT-only imports. This is the most "period correct"
+# way to build and the safest fallback if Watcom gives trouble.
+#
+# Requires mbedTLS unpacked at third_party\mbedtls (library + include).
+
+CC      = cl
+LINK    = link
+RC      = rc
+
+MBED    = third_party\mbedtls
+OBJDIR  = build
+
+# /MT static CRT so the EXE has no msvcrt runtime dependency to ship.
+# /O2 speed, /W3 warnings, /DWIN32, and pin the mbedTLS config.
+INCS    = /I src /I $(MBED)\include
+CFLAGS  = /nologo /MT /O2 /W3 /DWIN32 /D_WIN32_WINDOWS=0x0410 /DWINVER=0x0400 \
+          /DMBEDTLS_CONFIG_FILE="\"mbedtls_config.h\"" $(INCS)
+
+LIBS    = ws2_32.lib user32.lib gdi32.lib kernel32.lib comdlg32.lib \
+          comctl32.lib advapi32.lib ole32.lib
+
+APP_OBJS = $(OBJDIR)\str.obj $(OBJDIR)\json.obj $(OBJDIR)\compat.obj \
+           $(OBJDIR)\config.obj $(OBJDIR)\net.obj $(OBJDIR)\http.obj \
+           $(OBJDIR)\agent.obj $(OBJDIR)\mdrtf.obj $(OBJDIR)\worker.obj \
+           $(OBJDIR)\ui.obj
+
+# mbedTLS objects (subset matching mbedtls_config.h).
+TLS_OBJS = $(OBJDIR)\aes.obj $(OBJDIR)\bignum.obj $(OBJDIR)\ccm.obj \
+           $(OBJDIR)\cipher.obj $(OBJDIR)\cipher_wrap.obj \
+           $(OBJDIR)\ctr_drbg.obj $(OBJDIR)\ecdh.obj $(OBJDIR)\ecp.obj \
+           $(OBJDIR)\ecp_curves.obj $(OBJDIR)\ecdsa.obj $(OBJDIR)\entropy.obj \
+           $(OBJDIR)\entropy_poll.obj $(OBJDIR)\gcm.obj $(OBJDIR)\md.obj \
+           $(OBJDIR)\md5.obj $(OBJDIR)\oid.obj $(OBJDIR)\pem.obj \
+           $(OBJDIR)\pk.obj $(OBJDIR)\pk_wrap.obj $(OBJDIR)\pkparse.obj \
+           $(OBJDIR)\platform.obj $(OBJDIR)\platform_util.obj \
+           $(OBJDIR)\rsa.obj $(OBJDIR)\rsa_alt_helpers.obj \
+           $(OBJDIR)\sha1.obj $(OBJDIR)\sha256.obj $(OBJDIR)\sha512.obj \
+           $(OBJDIR)\ssl_client.obj $(OBJDIR)\ssl_ciphersuites.obj \
+           $(OBJDIR)\ssl_msg.obj $(OBJDIR)\ssl_tls.obj \
+           $(OBJDIR)\ssl_tls12_client.obj $(OBJDIR)\x509.obj \
+           $(OBJDIR)\x509_crt.obj $(OBJDIR)\asn1parse.obj \
+           $(OBJDIR)\constant_time.obj $(OBJDIR)\base64.obj \
+           $(OBJDIR)\error.obj $(OBJDIR)\version.obj
+
+all: $(OBJDIR) agent.exe
+
+$(OBJDIR):
+	@if not exist $(OBJDIR) mkdir $(OBJDIR)
+
+# Compile our sources.
+{src\}.c{$(OBJDIR)\}.obj::
+	$(CC) $(CFLAGS) /Fo$(OBJDIR)\ /c $<
+
+# Compile mbedTLS sources.
+{$(MBED)\library\}.c{$(OBJDIR)\}.obj::
+	$(CC) $(CFLAGS) /Fo$(OBJDIR)\ /c $<
+
+app.res: src\app.rc
+	$(RC) /i src /fo app.res src\app.rc
+
+agent.exe: $(APP_OBJS) $(TLS_OBJS) app.res
+	$(LINK) /nologo /subsystem:windows /out:agent.exe \
+		$(APP_OBJS) $(TLS_OBJS) app.res $(LIBS)
+
+clean:
+	@if exist $(OBJDIR) rmdir /s /q $(OBJDIR)
+	@if exist app.res del app.res
+	@if exist agent.exe del agent.exe

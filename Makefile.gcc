@@ -1,0 +1,180 @@
+# Makefile.gcc - MinGW GCC build for the Win9x AI Agent.
+#
+# Usage:
+#     mingw32-make -f Makefile.gcc
+#
+# Uses the bundled mingw32 compiler at mingw32/mingw32/bin/.
+# Requires mbedTLS unpacked at third_party/mbedtls (already done).
+
+MINGW   = /c/mingw32/mingw32
+CC      = $(MINGW)/bin/gcc.exe
+LINK    = $(MINGW)/bin/gcc.exe
+RC      = $(MINGW)/bin/windres.exe
+
+MBED    = third_party/mbedtls
+OBJDIR  = build
+
+INCS    = -Isrc -I$(MBED)/include
+
+DEFS    = -DWINVER=0x0400 -D_WIN32_WINDOWS=0x0410 -DMBEDTLS_CONFIG_FILE="<mbedtls_config.h>" 
+          -DMBEDTLS_CONFIG_FILE='<mbedtls_config.h>'
+
+CFLAGS  = -m32 -O2 -Wall -static -DWIN32_LEAN_AND_MEAN -D_WIN32_WINNT=0x0400 -include windows.h $(INCS) $(DEFS)
+
+LDFLAGS = -m32 -static -s -mwindows
+LIBS    = -lws2_32 -luser32 -lgdi32 -lkernel32 -lcomdlg32 \
+          -lcomctl32 -ladvapi32 -lole32
+
+APP_OBJS = $(OBJDIR)/str.o $(OBJDIR)/json.o $(OBJDIR)/compat.o \
+           $(OBJDIR)/config.o $(OBJDIR)/net.o $(OBJDIR)/http.o \
+           $(OBJDIR)/agent.o $(OBJDIR)/mdrtf.o $(OBJDIR)/worker.o \
+           $(OBJDIR)/ui.o
+
+TLS_OBJS = $(OBJDIR)/aes.o $(OBJDIR)/aesni.o $(OBJDIR)/bignum.o \
+           $(OBJDIR)/ccm.o $(OBJDIR)/cipher.o $(OBJDIR)/cipher_wrap.o \
+           $(OBJDIR)/ctr_drbg.o $(OBJDIR)/ecdh.o $(OBJDIR)/ecdsa.o $(OBJDIR)/ecp.o \
+           $(OBJDIR)/ecp_curves.o $(OBJDIR)/entropy.o $(OBJDIR)/entropy_poll.o \
+           $(OBJDIR)/gcm.o $(OBJDIR)/md.o $(OBJDIR)/md5.o \
+           $(OBJDIR)/oid.o $(OBJDIR)/pem.o $(OBJDIR)/pk.o $(OBJDIR)/pk_ecc.o \
+           $(OBJDIR)/pk_wrap.o $(OBJDIR)/pkparse.o $(OBJDIR)/platform.o \
+           $(OBJDIR)/platform_util.o $(OBJDIR)/rsa.o $(OBJDIR)/rsa_alt_helpers.o \
+           $(OBJDIR)/sha1.o $(OBJDIR)/sha256.o $(OBJDIR)/sha512.o \
+           $(OBJDIR)/ssl_client.o $(OBJDIR)/ssl_ciphersuites.o \
+           $(OBJDIR)/ssl_msg.o $(OBJDIR)/ssl_tls.o \
+           $(OBJDIR)/ssl_tls12_client.o $(OBJDIR)/x509.o \
+           $(OBJDIR)/x509_crt.o $(OBJDIR)/asn1parse.o $(OBJDIR)/asn1write.o $(OBJDIR)/bignum_core.o $(OBJDIR)/bignum_mod.o $(OBJDIR)/bignum_mod_raw.o \
+           $(OBJDIR)/constant_time.o $(OBJDIR)/base64.o \
+           $(OBJDIR)/error.o $(OBJDIR)/version.o
+
+all: $(OBJDIR) agent.exe
+
+$(OBJDIR):
+	@mkdir -p $(OBJDIR)
+
+$(OBJDIR)/str.o:    src/str.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/json.o:   src/json.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/compat.o: src/compat.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/config.o: src/config.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/net.o:    src/net.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/http.o:   src/http.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/agent.o:  src/agent.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/mdrtf.o:  src/mdrtf.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/worker.o: src/worker.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/ui.o:     src/ui.c
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(OBJDIR)/aes.o: $(MBED)/library/aes.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/aesni.o: $(MBED)/library/aesni.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/bignum.o: $(MBED)/library/bignum.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/ccm.o: $(MBED)/library/ccm.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/cipher.o: $(MBED)/library/cipher.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/cipher_wrap.o: $(MBED)/library/cipher_wrap.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/ctr_drbg.o: $(MBED)/library/ctr_drbg.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/ecdh.o: $(MBED)/library/ecdh.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/ecdsa.o: $(MBED)/library/ecdsa.c
+	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/ecp.o: $(MBED)/library/ecp.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/ecp_curves.o: $(MBED)/library/ecp_curves.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/entropy.o: $(MBED)/library/entropy.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/entropy_poll.o: $(MBED)/library/entropy_poll.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/gcm.o: $(MBED)/library/gcm.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/md.o: $(MBED)/library/md.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/md5.o: $(MBED)/library/md5.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/oid.o: $(MBED)/library/oid.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/pem.o: $(MBED)/library/pem.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/pk.o: $(MBED)/library/pk.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/pk_ecc.o: $(MBED)/library/pk_ecc.c
+	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/pk_wrap.o: $(MBED)/library/pk_wrap.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/pkparse.o: $(MBED)/library/pkparse.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/platform.o: $(MBED)/library/platform.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/platform_util.o: $(MBED)/library/platform_util.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/rsa.o: $(MBED)/library/rsa.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/rsa_alt_helpers.o: $(MBED)/library/rsa_alt_helpers.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/sha1.o: $(MBED)/library/sha1.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/sha256.o: $(MBED)/library/sha256.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/sha512.o: $(MBED)/library/sha512.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/ssl_client.o: $(MBED)/library/ssl_client.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/ssl_ciphersuites.o: $(MBED)/library/ssl_ciphersuites.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/ssl_msg.o: $(MBED)/library/ssl_msg.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/ssl_tls.o: $(MBED)/library/ssl_tls.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/ssl_tls12_client.o: $(MBED)/library/ssl_tls12_client.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/x509.o: $(MBED)/library/x509.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/x509_crt.o: $(MBED)/library/x509_crt.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/asn1parse.o: $(MBED)/library/asn1parse.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/asn1write.o: $(MBED)/library/asn1write.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/bignum_core.o: $(MBED)/library/bignum_core.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/bignum_mod.o: $(MBED)/library/bignum_mod.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/bignum_mod_raw.o: $(MBED)/library/bignum_mod_raw.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/constant_time.o: $(MBED)/library/constant_time.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/base64.o: $(MBED)/library/base64.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/error.o: $(MBED)/library/error.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/version.o: $(MBED)/library/version.c
+	$(CC) $(CFLAGS) -c $< -o $@
+
+app_res.o: src/app.rc
+	
+	PATH="$(MINGW)/bin:$$PATH" $(RC) -Isrc -o app_res.o -i src/app.rc
+
+agent.exe: $(APP_OBJS) $(TLS_OBJS) app_res.o
+	$(LINK) $(LDFLAGS) -o agent.exe $(APP_OBJS) $(TLS_OBJS) app_res.o $(LIBS)
+
+clean:
+	@rm -rf $(OBJDIR)
+	@rm -f app_res.o
+	@rm -f agent.exe
+
+.PHONY: all clean
